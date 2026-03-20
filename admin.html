@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لوحة تحكم الأدمن — كلية الطب</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+
+:root{
+    --bg:#0f0f1a;--bg2:#1a1a2e;
+    --surface:rgba(255,255,255,.04);--border:rgba(255,255,255,.08);--border2:rgba(255,255,255,.13);
+    --purple:#667eea;--purple2:#764ba2;--violet:#a78bfa;
+    --text:#e2e8f0;--muted:#718096;--muted2:#4a5568;
+    --green:#68d391;--red:#fc8181;--gold:#f6ad55;
+    --card:rgba(255,255,255,.04);
+}
+
+body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;direction:rtl;transition:background .4s,color .4s}
+
+/* ── LIGHT MODE ── */
+body.light{
+    --bg:#eef0ff;--bg2:#e8ecff;
+    --surface:rgba(255,255,255,.85);--border:rgba(102,126,234,.14);--border2:rgba(102,126,234,.25);
+    --violet:#553c9a;--text:#1a1a2e;--muted:#5a6282;--muted2:#8892b0;
+    --green:#276749;--red:#c53030;--gold:#b7791f;
+    --card:rgba(255,255,255,.85);
+    background:var(--bg);color:var(--text);
+}
+
+/* ── LOGIN ── */
+#adminLogin{
+    position:fixed;inset:0;z-index:9999;
+    background:linear-gradient(135deg,#0f0f1a,#1a1a2e,#16213e);
+    display:flex;align-items:center;justify-content:center;
+}
+body.light #adminLogin{background:linear-gradient(135deg,#eef0ff,#e8ecff,#dde3ff);}
+
+.login-box{
+    background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.12);
+    border-radius:24px;padding:3rem;width:400px;max-width:94vw;
+    backdrop-filter:blur(20px);box-shadow:0 40px 80px rgba(0,0,0,.5);text-align:center;
+}
+body.light .login-box{background:rgba(255,255,255,.9);border-color:rgba(102,126,234,.2);box-shadow:0 40px 80px rgba(102,126,234,.2);}
+
+.lock-icon{width:68px;height:68px;background:linear-gradient(135deg,#667eea,#764ba2);border-radius:20px;display:flex;align-items:center;justify-content:center;font-size:26px;color:white;margin:0 auto 1.4rem;box-shadow:0 12px 30px rgba(102,126,234,.4);}
+.login-box h2{font-size:1.45rem;font-weight:800;margin-bottom:.4rem;}
+body.light .login-box h2{color:#1a1a2e;}
+.login-box p{color:var(--muted);font-size:.88rem;margin-bottom:2rem;}
+.login-box input{
+    width:100%;background:rgba(255,255,255,.06);border:1.5px solid rgba(255,255,255,.12);
+    border-radius:12px;padding:.9rem 1.2rem;font-size:1rem;font-family:'Cairo',sans-serif;
+    color:white;margin-bottom:1rem;outline:none;transition:border-color .3s;text-align:center;
+}
+body.light .login-box input{background:rgba(102,126,234,.07);border-color:rgba(102,126,234,.2);color:#1a1a2e;}
+.login-box input:focus{border-color:#667eea;}
+.err{color:var(--red);font-size:.85rem;margin-bottom:1rem;display:none;}
+.err.show{display:block;}
+.btn-login{
+    width:100%;background:linear-gradient(135deg,#667eea,#764ba2);color:white;border:none;
+    border-radius:12px;padding:.95rem;font-size:1rem;font-weight:700;font-family:'Cairo',sans-serif;cursor:pointer;transition:all .3s;
+}
+.btn-login:hover{transform:translateY(-2px);box-shadow:0 12px 30px rgba(102,126,234,.4);}
+
+/* ── LAYOUT ── */
+#adminApp{display:none;min-height:100vh;}
+.layout{display:flex;min-height:100vh;}
+
+/* ── SIDEBAR ── */
+.sidebar{
+    width:250px;min-height:100vh;
+    background:rgba(255,255,255,.03);border-left:1px solid var(--border);
+    padding:1.5rem 1rem;display:flex;flex-direction:column;gap:.35rem;
+    position:sticky;top:0;height:100vh;overflow-y:auto;
+}
+body.light .sidebar{background:rgba(255,255,255,.8);border-left-color:var(--border);}
+
+.sidebar-brand{text-align:center;padding:.8rem;margin-bottom:1.2rem;}
+.brand-icon{width:48px;height:48px;background:linear-gradient(135deg,#667eea,#764ba2);border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:18px;color:white;margin:0 auto .7rem;}
+.sidebar-brand h3{font-size:.9rem;font-weight:700;color:var(--text);}
+.sidebar-brand p{font-size:.72rem;color:var(--muted);}
+
+.nav-item{display:flex;align-items:center;gap:.75rem;padding:.7rem 1rem;border-radius:12px;cursor:pointer;transition:all .25s;color:var(--muted);font-size:.88rem;font-weight:500;}
+.nav-item:hover{background:rgba(255,255,255,.05);color:var(--text);}
+body.light .nav-item:hover{background:rgba(102,126,234,.08);color:#1a1a2e;}
+.nav-item.active{background:rgba(102,126,234,.15);color:var(--violet);}
+body.light .nav-item.active{background:rgba(102,126,234,.12);color:#553c9a;}
+.nav-item i{width:18px;text-align:center;}
+
+.sidebar-footer{margin-top:auto;padding-top:1rem;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:.5rem;}
+.logout-btn{width:100%;background:rgba(252,129,129,.1);border:1px solid rgba(252,129,129,.2);border-radius:10px;padding:.65rem;color:var(--red);font-family:'Cairo',sans-serif;font-size:.84rem;cursor:pointer;transition:all .3s;}
+.logout-btn:hover{background:rgba(252,129,129,.2);}
+
+/* Theme toggle in sidebar footer */
+.sidebar-theme-btn{
+    width:100%;background:var(--surface);border:1px solid var(--border2);
+    border-radius:10px;padding:.6rem;color:var(--text);font-family:'Cairo',sans-serif;
+    font-size:.84rem;cursor:pointer;transition:all .3s;display:flex;align-items:center;justify-content:center;gap:.5rem;
+}
+.sidebar-theme-btn:hover{border-color:var(--purple);background:rgba(102,126,234,.1);}
+
+/* ── MAIN ── */
+.main{flex:1;padding:2rem;overflow-y:auto;background:transparent;}
+
+.topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:2.5rem;}
+.topbar h1{font-size:1.55rem;font-weight:900;}
+.badge{background:rgba(102,126,234,.15);color:var(--violet);border:1px solid rgba(102,126,234,.3);padding:.38rem 1rem;border-radius:20px;font-size:.8rem;display:flex;align-items:center;gap:.5rem;}
+body.light .badge{background:rgba(102,126,234,.1);color:#553c9a;border-color:rgba(102,126,234,.25);}
+
+/* ── SECTIONS ── */
+.section{display:none;}
+.section.active{display:block;animation:fadeUp .4s ease;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+
+/* ── STATS ── */
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-bottom:2rem;}
+.stat-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:1.4rem;display:flex;align-items:center;gap:1rem;}
+.stat-icon{width:46px;height:46px;border-radius:13px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;}
+.stat-card .val{font-size:1.75rem;font-weight:900;line-height:1;}
+.stat-card .lbl{font-size:.78rem;color:var(--muted);margin-top:3px;}
+
+/* ── CARD ── */
+.card{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:1.8rem;margin-bottom:1.8rem;}
+.card h3{font-size:1.05rem;font-weight:700;margin-bottom:1.3rem;display:flex;align-items:center;gap:.55rem;}
+.card h3 i{color:var(--violet);}
+
+/* ── TABLE ── */
+.table-wrap{overflow-x:auto;border-radius:12px;border:1px solid var(--border);}
+body.light .table-wrap{border-color:var(--border);}
+table{width:100%;border-collapse:collapse;}
+thead th{background:rgba(102,126,234,.15);padding:.85rem 1rem;font-size:.83rem;color:var(--violet);font-weight:700;text-align:right;white-space:nowrap;}
+body.light thead th{background:rgba(102,126,234,.1);color:#553c9a;}
+tbody td{padding:.8rem 1rem;font-size:.84rem;border-bottom:1px solid var(--border);}
+body.light tbody td{color:#2d3748;}
+tbody tr:last-child td{border-bottom:none;}
+tbody tr:hover td{background:rgba(255,255,255,.025);}
+body.light tbody tr:hover td{background:rgba(102,126,234,.04);}
+
+/* ── TAGS ── */
+.tag{display:inline-flex;align-items:center;gap:.3rem;padding:.22rem .7rem;border-radius:20px;font-size:.76rem;font-weight:700;}
+.tag.paid    {background:rgba(104,211,145,.12);color:var(--green);}
+.tag.unpaid  {background:rgba(252,129,129,.12);color:var(--red);}
+.tag.visible {background:rgba(104,211,145,.12);color:var(--green);}
+.tag.hidden  {background:rgba(252,129,129,.12);color:var(--red);}
+
+/* ── BUTTONS ── */
+.btn{display:inline-flex;align-items:center;gap:.45rem;padding:.6rem 1.1rem;border-radius:9px;font-family:'Cairo',sans-serif;font-size:.82rem;font-weight:600;cursor:pointer;border:none;transition:all .25s;}
+.btn-primary{background:linear-gradient(135deg,#667eea,#764ba2);color:white;}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(102,126,234,.35);}
+.btn-danger{background:rgba(252,129,129,.12);color:var(--red);border:1px solid rgba(252,129,129,.25);}
+.btn-danger:hover{background:rgba(252,129,129,.22);}
+.btn-success{background:rgba(104,211,145,.12);color:var(--green);border:1px solid rgba(104,211,145,.25);}
+.btn-success:hover{background:rgba(104,211,145,.22);}
+.btn-sm{padding:.38rem .75rem;font-size:.76rem;border-radius:7px;}
+.btn-warning{background:rgba(246,173,85,.12);color:var(--gold);border:1px solid rgba(246,173,85,.25);}
+.btn-warning:hover{background:rgba(246,173,85,.22);}
+
+/* ── SEARCH BAR ── */
+.search-bar{display:flex;gap:.8rem;margin-bottom:1.3rem;align-items:center;}
+.search-bar input{flex:1;background:var(--surface);border:1.5px solid var(--border2);border-radius:11px;padding:.65rem 1rem;font-family:'Cairo',sans-serif;color:var(--text);font-size:.88rem;outline:none;transition:border-color .3s;}
+body.light .search-bar input{background:rgba(255,255,255,.8);color:#1a1a2e;}
+.search-bar input:focus{border-color:#667eea;}
+
+/* ── UPLOAD ZONE ── */
+.upload-zone{border:2px dashed rgba(102,126,234,.35);border-radius:16px;padding:2.5rem;text-align:center;cursor:pointer;transition:all .3s;position:relative;}
+.upload-zone:hover,.upload-zone.drag-over{border-color:#667eea;background:rgba(102,126,234,.06);}
+.upload-zone input{position:absolute;inset:0;opacity:0;cursor:pointer;}
+.upload-zone .uicon{font-size:2.8rem;color:#667eea;margin-bottom:.8rem;}
+.upload-zone h4{font-size:1rem;margin-bottom:.4rem;}
+.upload-zone p{color:var(--muted);font-size:.83rem;}
+
+.format-hint{background:rgba(102,126,234,.07);border:1px solid rgba(102,126,234,.2);border-radius:11px;padding:1.1rem 1.4rem;margin-top:1.3rem;font-size:.82rem;color:var(--muted);line-height:2;}
+.format-hint strong{color:var(--violet);}
+
+/* ── IMPORT RESULT ── */
+.import-result{display:none;margin-top:1.3rem;background:rgba(104,211,145,.07);border:1px solid rgba(104,211,145,.22);border-radius:11px;padding:1.1rem 1.4rem;}
+.import-result.show{display:block;}
+.import-result h4{color:var(--green);margin-bottom:.4rem;}
+
+.actions-row{display:flex;gap:.8rem;margin-top:1.3rem;flex-wrap:wrap;}
+
+/* ── SUBJECTS EDITOR ── */
+.subject-row{display:grid;grid-template-columns:1fr 110px 90px;gap:.6rem;align-items:center;padding:.7rem;border-radius:10px;background:rgba(255,255,255,.03);border:1px solid var(--border);margin-bottom:.5rem;transition:background .2s;}
+body.light .subject-row{background:rgba(255,255,255,.6);}
+.subject-row:hover{background:rgba(255,255,255,.05);}
+body.light .subject-row:hover{background:rgba(102,126,234,.05);}
+.subject-row input{background:rgba(255,255,255,.07);border:1.5px solid var(--border2);border-radius:8px;padding:.5rem .8rem;font-family:'Cairo',sans-serif;color:var(--text);font-size:.88rem;outline:none;width:100%;transition:border-color .2s;}
+body.light .subject-row input{background:rgba(255,255,255,.85);color:#1a1a2e;}
+.subject-row input:focus{border-color:#667eea;}
+.subject-row input[type=number]{text-align:center;}
+.subject-row-label{font-size:.75rem;color:var(--muted);margin-bottom:.2rem;}
+.add-subject-row{display:flex;gap:.6rem;margin-top:.8rem;}
+
+/* ── TOAST ── */
+#toast{
+    position:fixed;bottom:2rem;left:50%;transform:translateX(-50%) translateY(100px);
+    background:rgba(26,26,46,.97);border:1px solid var(--border2);backdrop-filter:blur(20px);
+    color:white;padding:.85rem 2rem;border-radius:14px;font-size:.88rem;font-weight:600;
+    transition:transform .4s cubic-bezier(.175,.885,.32,1.275);z-index:9998;
+    display:flex;align-items:center;gap:.55rem;
+}
+body.light #toast{background:rgba(255,255,255,.97);color:#1a1a2e;box-shadow:0 8px 30px rgba(102,126,234,.15);}
+#toast.show{transform:translateX(-50%) translateY(0);}
+#toast.success{border-color:rgba(104,211,145,.4);}
+#toast.error{border-color:rgba(252,129,129,.4);}
+
+/* ── ACTIVITY LOG ── */
+.log-item{display:flex;justify-content:space-between;align-items:center;padding:.7rem 0;border-bottom:1px solid var(--border);font-size:.85rem;}
+.log-item:last-child{border-bottom:none;}
+
+/* ── INFO CARDS (hosting guide) ── */
+.info-step{background:rgba(102,126,234,.07);border:1px solid rgba(102,126,234,.18);border-radius:12px;padding:1.1rem 1.3rem;margin-bottom:.8rem;}
+.info-step-num{background:rgba(102,126,234,.18);color:var(--violet);width:26px;height:26px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:.78rem;font-weight:700;margin-left:.6rem;}
+.info-step code{background:rgba(255,255,255,.07);padding:.15rem .5rem;border-radius:5px;color:var(--violet);font-size:.82rem;}
+body.light .info-step code{background:rgba(102,126,234,.1);}
+
+.warn-box{background:rgba(246,173,85,.07);border:1px solid rgba(246,173,85,.2);border-radius:10px;padding:.9rem 1.2rem;color:var(--gold);font-size:.82rem;}
+
+.empty-state{text-align:center;padding:2.5rem;color:var(--muted2);}
+.empty-state i{font-size:2.5rem;margin-bottom:.8rem;display:block;}
+</style>
+</head>
+<body>
+
+<!-- ── LOGIN ── -->
+<div id="adminLogin">
+    <div class="login-box">
+        <div class="lock-icon"><i class="fas fa-shield-alt"></i></div>
+        <h2>لوحة تحكم الأدمن</h2>
+        <p>أدخل كلمة المرور للوصول</p>
+        <input type="password" id="adminPass" placeholder="كلمة المرور">
+        <div class="err" id="loginErr"><i class="fas fa-exclamation-triangle"></i> كلمة المرور غلط</div>
+        <button class="btn-login" onclick="adminLogin()"><i class="fas fa-sign-in-alt"></i> دخول</button>
+    </div>
+</div>
+
+<!-- ── ADMIN APP ── -->
+<div id="adminApp">
+<div class="layout">
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+    <div class="sidebar-brand">
+        <div class="brand-icon"><i class="fas fa-user-shield"></i></div>
+        <h3>لوحة التحكم</h3>
+        <p>كلية الطب — MED 64</p>
+    </div>
+
+    <div class="nav-item active" onclick="showSec('dashboard',this)"><i class="fas fa-chart-pie"></i> لوحة المعلومات</div>
+    <div class="nav-item" onclick="showSec('upload',this)"><i class="fas fa-file-excel"></i> رفع النتائج</div>
+    <div class="nav-item" onclick="showSec('students',this)"><i class="fas fa-users"></i> إدارة الطلاب</div>
+    <div class="nav-item" onclick="showSec('fees',this)"><i class="fas fa-money-bill-wave"></i> الرسوم</div>
+    <div class="nav-item" onclick="showSec('subjects',this)"><i class="fas fa-book"></i> المواد الدراسية</div>
+    <div class="nav-item" onclick="showSec('hosting',this)"><i class="fas fa-globe"></i> كيفية الوصول</div>
+
+    <div class="sidebar-footer">
+        <button class="sidebar-theme-btn" id="themeToggle" onclick="toggleTheme()">
+            <span id="themeIcon">🌙</span> <span id="themeLabel">الوضع النهاري</span>
+        </button>
+        <button class="logout-btn" onclick="adminLogout()"><i class="fas fa-sign-out-alt"></i> تسجيل الخروج</button>
+    </div>
+</aside>
+
+<!-- MAIN -->
+<main class="main">
+<div class="topbar">
+    <h1 id="secTitle">لوحة المعلومات</h1>
+    <span class="badge"><span style="width:8px;height:8px;border-radius:50%;background:#68d391;display:inline-block;box-shadow:0 0 6px #68d391"></span> متصل</span>
+</div>
+
+<!-- DASHBOARD -->
+<div id="sec-dashboard" class="section active">
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-icon" style="background:rgba(102,126,234,.15);color:#a78bfa"><i class="fas fa-users"></i></div>
+            <div><div class="val" id="st-total">0</div><div class="lbl">إجمالي الطلاب</div></div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon" style="background:rgba(104,211,145,.15);color:#68d391"><i class="fas fa-check-circle"></i></div>
+            <div><div class="val" id="st-paid">0</div><div class="lbl">دافعو الرسوم</div></div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon" style="background:rgba(252,129,129,.15);color:#fc8181"><i class="fas fa-ban"></i></div>
+            <div><div class="val" id="st-blocked">0</div><div class="lbl">محجوبة نتائجهم</div></div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon" style="background:rgba(246,173,85,.15);color:#f6ad55"><i class="fas fa-book"></i></div>
+            <div><div class="val" id="st-subjects">0</div><div class="lbl">المواد الدراسية</div></div>
+        </div>
+    </div>
+    <div class="card">
+        <h3><i class="fas fa-history"></i> سجل النشاط</h3>
+        <div id="actLog"><div class="empty-state"><i class="fas fa-history"></i>لا يوجد نشاط حتى الآن</div></div>
+    </div>
+</div>
+
+<!-- UPLOAD -->
+<div id="sec-upload" class="section">
+    <div class="card">
+        <h3><i class="fas fa-file-excel"></i> رفع ملف النتائج (Excel)</h3>
+        <div class="upload-zone" id="uploadZone">
+            <input type="file" id="excelFile" accept=".xlsx,.xls" onchange="handleFile(this)">
+            <div class="uicon"><i class="fas fa-cloud-upload-alt"></i></div>
+            <h4>اسحب الملف هنا أو اضغط للاختيار</h4>
+            <p>يدعم .xlsx و .xls</p>
+        </div>
+        <div class="format-hint">
+            <strong>📋 تنسيق الأعمدة المطلوب:</strong><br>
+            <code>seatNumber | name | CVS | RRS | GIT | IPC2 | SMU | HEM | HIC | IPC3 | feesPaid</code><br>
+            <strong>feesPaid:</strong> <code>yes</code> = دافع &nbsp;|&nbsp; <code>no</code> = غير دافع<br>
+            <strong>ملاحظة:</strong> الترتيب يُحسب تلقائياً من المجموع
+        </div>
+        <div class="import-result" id="importResult">
+            <h4><i class="fas fa-check-circle"></i> تم استيراد البيانات بنجاح</h4>
+            <p id="importSummary"></p>
+        </div>
+    </div>
+    <div class="card" id="previewCard" style="display:none">
+        <h3><i class="fas fa-eye"></i> معاينة البيانات</h3>
+        <div class="table-wrap">
+            <table><thead><tr>
+                <th>رقم الجلوس</th><th>الاسم</th>
+                <th>CVS</th><th>RRS</th><th>GIT</th><th>IPC2</th><th>SMU</th><th>HEM</th><th>HIC</th><th>IPC3</th>
+                <th>المجموع</th><th>الترتيب</th><th>الرسوم</th>
+            </tr></thead><tbody id="previewBody"></tbody></table>
+        </div>
+        <div class="actions-row">
+            <button class="btn btn-primary" onclick="applyImport()"><i class="fas fa-save"></i> حفظ وتطبيق</button>
+            <button class="btn btn-danger"  onclick="cancelImport()"><i class="fas fa-times"></i> إلغاء</button>
+        </div>
+    </div>
+</div>
+
+<!-- STUDENTS -->
+<div id="sec-students" class="section">
+    <div class="card">
+        <h3><i class="fas fa-users"></i> قائمة الطلاب (مرتبون حسب المجموع)</h3>
+        <div class="search-bar">
+            <input type="text" id="stuSearch" placeholder="ابحث بالاسم أو رقم الجلوس..." oninput="renderStudents()">
+        </div>
+        <div class="table-wrap">
+            <table><thead><tr>
+                <th>الترتيب</th><th>رقم الجلوس</th><th>الاسم</th>
+                <th>المجموع</th><th>النسبة</th><th>الرسوم</th><th>الحالة</th><th>إجراء</th>
+            </tr></thead><tbody id="stuBody"></tbody></table>
+        </div>
+    </div>
+</div>
+
+<!-- FEES -->
+<div id="sec-fees" class="section">
+    <div class="card">
+        <h3><i class="fas fa-money-bill-wave"></i> إدارة الرسوم</h3>
+        <p style="color:var(--muted);font-size:.88rem;margin-bottom:1.2rem">الطلاب غير الدافعين — نتائجهم محجوبة تلقائياً</p>
+        <div class="table-wrap">
+            <table><thead><tr>
+                <th>رقم الجلوس</th><th>الاسم</th><th>حالة الرسوم</th><th>تغيير</th>
+            </tr></thead><tbody id="feesBody"></tbody></table>
+        </div>
+    </div>
+</div>
+
+<!-- SUBJECTS -->
+<div id="sec-subjects" class="section">
+    <div class="card">
+        <h3><i class="fas fa-book"></i> المواد الدراسية ودرجاتها الكاملة</h3>
+        <p style="color:var(--muted);font-size:.85rem;margin-bottom:1.3rem">
+            أي تعديل هنا سينعكس فوراً على صفحة النتائج والترتيب وكل الحسابات
+        </p>
+        <div id="subjectsList"></div>
+        <div class="add-subject-row">
+            <input type="text"   id="newCode" placeholder="كود المادة (مثل: PATH)" style="flex:1;background:var(--surface);border:1.5px solid var(--border2);border-radius:9px;padding:.55rem .9rem;font-family:'Cairo',sans-serif;color:var(--text);font-size:.88rem;outline:none;">
+            <input type="number" id="newFull" placeholder="الدرجة الكاملة" min="1" style="width:130px;background:var(--surface);border:1.5px solid var(--border2);border-radius:9px;padding:.55rem .9rem;font-family:'Cairo',sans-serif;color:var(--text);font-size:.88rem;outline:none;text-align:center;">
+            <button class="btn btn-primary" onclick="addSubject()"><i class="fas fa-plus"></i> إضافة</button>
+        </div>
+        <div class="actions-row" style="margin-top:1.3rem">
+            <button class="btn btn-primary" onclick="saveSubjectsFromUI()"><i class="fas fa-save"></i> حفظ التعديلات</button>
+            <button class="btn btn-warning" onclick="recalcAndSave()"><i class="fas fa-sync"></i> إعادة حساب الترتيب</button>
+        </div>
+    </div>
+</div>
+
+<!-- HOSTING GUIDE -->
+<div id="sec-hosting" class="section">
+    <div class="card">
+        <h3><i class="fas fa-globe"></i> كيف تفتح لوحة التحكم بعد رفع الموقع؟</h3>
+        <div class="info-step">
+            <span class="info-step-num">١</span> <strong>عبر الرابط المباشر</strong><br>
+            <span style="color:var(--muted);font-size:.85rem">افتح: <code>موقعك.com/admin.html</code></span>
+        </div>
+        <div class="info-step">
+            <span class="info-step-num">٢</span> <strong>السر المخفي من صفحة النتيجة</strong><br>
+            <span style="color:var(--muted);font-size:.85rem">اضغط على النقطة في الـ footer <strong>٥ مرات خلال ثانيتين</strong></span>
+        </div>
+        <div class="warn-box" style="margin-top:1rem">
+            <i class="fas fa-lock"></i>
+            <strong>مهم:</strong> كلمة المرور الحالية هي <code>med64admin</code> — غيّرها من الكود قبل الرفع
+        </div>
+    </div>
+</div>
+
+</main>
+</div>
+</div>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<!-- Load shared store first -->
+<script src="store.js"></script>
+<script>
+const ADMIN_PASSWORD = 'med64admin';
+let students=[], pending=[], actLog=[];
+
+// ── AUTH ──────────────────────────────────────────────
+function adminLogin(){
+    if(document.getElementById('adminPass').value===ADMIN_PASSWORD){
+        document.getElementById('adminLogin').style.display='none';
+        document.getElementById('adminApp').style.display='block';
+        students=getStudents();
+        updateStats();renderStudents();renderFees();renderSubjectsUI();
+        addLog('تم تسجيل الدخول','success');
+    } else {
+        document.getElementById('loginErr').classList.add('show');
+        document.getElementById('adminPass').value='';
+    }
+}
+document.getElementById('adminPass').addEventListener('keydown',e=>{if(e.key==='Enter')adminLogin();});
+
+function adminLogout(){
+    document.getElementById('adminLogin').style.display='flex';
+    document.getElementById('adminApp').style.display='none';
+    document.getElementById('adminPass').value='';
+}
+
+// ── THEME (admin version syncs label) ─────────────────
+function toggleTheme(){
+    const mode=document.body.classList.contains('light')?'dark':'light';
+    applyTheme(mode);
+    updateThemeBtn(mode);
+}
+function updateThemeBtn(mode){
+    document.getElementById('themeIcon').textContent  = mode==='light'?'☀️':'🌙';
+    document.getElementById('themeLabel').textContent = mode==='light'?'الوضع الليلي':'الوضع النهاري';
+}
+// Apply and init
+const _savedTheme = localStorage.getItem(KEYS.theme)||'dark';
+applyTheme(_savedTheme);
+updateThemeBtn(_savedTheme);
+
+// ── NAV ───────────────────────────────────────────────
+const secTitles={dashboard:'لوحة المعلومات',upload:'رفع النتائج',students:'إدارة الطلاب',fees:'الرسوم',subjects:'المواد الدراسية',hosting:'كيفية الوصول'};
+function showSec(id,el){
+    document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+    document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+    document.getElementById('sec-'+id).classList.add('active');
+    el.classList.add('active');
+    document.getElementById('secTitle').textContent=secTitles[id];
+}
+
+// ── STATS ─────────────────────────────────────────────
+function updateStats(){
+    const subs=getSubjects();
+    document.getElementById('st-total').textContent   = students.length;
+    document.getElementById('st-paid').textContent    = students.filter(s=>s.feesPaid).length;
+    document.getElementById('st-blocked').textContent = students.filter(s=>!s.feesPaid).length;
+    document.getElementById('st-subjects').textContent= subs.length;
+}
+
+// ── LOG ───────────────────────────────────────────────
+function addLog(msg,type='info'){
+    const t=new Date().toLocaleTimeString('ar-EG');
+    actLog.unshift({msg,type,t});
+    const el=document.getElementById('actLog');
+    const colors={success:'#68d391',error:'#fc8181',info:'#a78bfa'};
+    el.innerHTML=actLog.slice(0,8).map(l=>`
+        <div class="log-item">
+            <span style="color:${colors[l.type]||'#a0aec0'}"><i class="fas fa-circle" style="font-size:6px;margin-left:5px"></i>${l.msg}</span>
+            <span style="color:var(--muted2);font-size:.76rem">${l.t}</span>
+        </div>`).join('');
+}
+
+// ── EXCEL UPLOAD ──────────────────────────────────────
+const uz=document.getElementById('uploadZone');
+uz.addEventListener('dragover',e=>{e.preventDefault();uz.classList.add('drag-over');});
+uz.addEventListener('dragleave',()=>uz.classList.remove('drag-over'));
+uz.addEventListener('drop',e=>{e.preventDefault();uz.classList.remove('drag-over');if(e.dataTransfer.files[0])processExcel(e.dataTransfer.files[0]);});
+
+function handleFile(inp){if(inp.files[0])processExcel(inp.files[0]);}
+
+function processExcel(file){
+    const r=new FileReader();
+    r.onload=function(e){
+        try{
+            const wb=XLSX.read(e.target.result,{type:'binary'});
+            const ws=wb.Sheets[wb.SheetNames[0]];
+            const data=XLSX.utils.sheet_to_json(ws);
+            if(!data.length){showToast('الملف فارغ!','error');return;}
+            const subs=getSubjects();
+            pending=data.map(row=>({
+                seatNumber:String(row.seatNumber||row['رقم الجلوس']||''),
+                name:String(row.name||row['الاسم']||''),
+                scores:Object.fromEntries(subs.map(s=>[s.code,Number(row[s.code]||0)])),
+                feesPaid:String(row.feesPaid||row['الرسوم']||'yes').toLowerCase()==='yes'
+            })).filter(s=>s.seatNumber&&s.name);
+            // auto-rank
+            recalcRanks(pending,subs);
+            renderPreview(pending,subs);
+            document.getElementById('previewCard').style.display='block';
+            showToast(`تم قراءة ${pending.length} طالب`,'success');
+        }catch(err){showToast('خطأ في قراءة الملف','error');}
+    };
+    r.readAsBinaryString(file);
+}
+
+function renderPreview(data,subs){
+    const tbody=document.getElementById('previewBody');
+    tbody.innerHTML=data.map(s=>{
+        const tot=getStudentTotal(s.scores,subs);
+        const full=getTotalFull(subs);
+        return`<tr>
+            <td><strong>${s.seatNumber}</strong></td><td>${s.name}</td>
+            ${subs.map(sub=>`<td>${s.scores[sub.code]||0}</td>`).join('')}
+            <td><strong>${tot}/${full}</strong></td>
+            <td><strong>#${s.rank}</strong></td>
+            <td><span class="tag ${s.feesPaid?'paid':'unpaid'}">${s.feesPaid?'✓ دافع':'✗ غير دافع'}</span></td>
+        </tr>`;
+    }).join('');
+}
+
+function applyImport(){
+    if(!pending.length)return;
+    const newSeats=pending.map(s=>s.seatNumber);
+    const kept=students.filter(s=>!newSeats.includes(s.seatNumber));
+    students=[...kept,...pending];
+    recalcRanks(students,getSubjects());
+    persistStudents();
+    document.getElementById('previewCard').style.display='none';
+    const ir=document.getElementById('importResult');
+    ir.classList.add('show');
+    document.getElementById('importSummary').textContent=`تم استيراد ${pending.length} طالب — الإجمالي: ${students.length}`;
+    addLog(`رُفعت نتائج ${pending.length} طالب`,'success');
+    pending=[];
+    showToast('تم الحفظ بنجاح!','success');
+}
+
+function cancelImport(){
+    pending=[];
+    document.getElementById('previewCard').style.display='none';
+    document.getElementById('excelFile').value='';
+}
+
+// ── STUDENTS ──────────────────────────────────────────
+function renderStudents(){
+    const q=(document.getElementById('stuSearch')?.value||'').toLowerCase();
+    const subs=getSubjects();
+    const full=getTotalFull(subs);
+    const list=students
+        .filter(s=>!q||s.name.toLowerCase().includes(q)||s.seatNumber.includes(q))
+        .sort((a,b)=>a.rank-b.rank);
+    const tbody=document.getElementById('stuBody');
+    if(!list.length){tbody.innerHTML='<tr><td colspan="8" style="text-align:center;color:var(--muted2);padding:2rem">لا يوجد طلاب</td></tr>';return;}
+    tbody.innerHTML=list.map(s=>{
+        const tot=getStudentTotal(s.scores,subs);
+        const pct=getStudentPct(s.scores,subs);
+        return`<tr>
+            <td><strong style="color:var(--violet)">#${s.rank}</strong></td>
+            <td><strong>${s.seatNumber}</strong></td>
+            <td>${s.name}</td>
+            <td><strong>${tot}/${full}</strong></td>
+            <td style="color:var(--violet);font-weight:700">${pct}%</td>
+            <td><span class="tag ${s.feesPaid?'paid':'unpaid'}">${s.feesPaid?'✓ دافع':'✗ غير دافع'}</span></td>
+            <td><span class="tag ${s.feesPaid?'visible':'hidden'}">${s.feesPaid?'ظاهرة':'محجوبة'}</span></td>
+            <td>
+                <button class="btn btn-sm ${s.feesPaid?'btn-danger':'btn-success'}" onclick="toggleFees('${s.seatNumber}')">
+                    ${s.feesPaid?'<i class="fas fa-ban"></i> حجب':'<i class="fas fa-unlock"></i> رفع الحجب'}
+                </button>
+            </td>
+        </tr>`;
+    }).join('');
+}
+
+// ── FEES ──────────────────────────────────────────────
+function renderFees(){
+    const tbody=document.getElementById('feesBody');
+    tbody.innerHTML=students.map(s=>`
+        <tr>
+            <td><strong>${s.seatNumber}</strong></td>
+            <td>${s.name}</td>
+            <td><span class="tag ${s.feesPaid?'paid':'unpaid'}">${s.feesPaid?'✓ دافع':'✗ غير دافع'}</span></td>
+            <td>
+                <button class="btn btn-sm ${s.feesPaid?'btn-danger':'btn-success'}" onclick="toggleFees('${s.seatNumber}')">
+                    ${s.feesPaid?'<i class="fas fa-ban"></i> حجب النتيجة':'<i class="fas fa-unlock"></i> رفع الحجب'}
+                </button>
+            </td>
+        </tr>`).join('');
+}
+
+function toggleFees(seat){
+    const s=students.find(x=>x.seatNumber===seat);
+    if(!s)return;
+    s.feesPaid=!s.feesPaid;
+    persistStudents();
+    renderStudents();renderFees();
+    const action=s.feesPaid?'رُفع الحجب عن':'حُجبت نتيجة';
+    addLog(`${action}: ${s.name} (${seat})`,s.feesPaid?'success':'error');
+    showToast(`${action} ${s.name}`,s.feesPaid?'success':'error');
+}
+
+// ── SUBJECTS ──────────────────────────────────────────
+function renderSubjectsUI(){
+    const subs=getSubjects();
+    document.getElementById('subjectsList').innerHTML=subs.map((s,i)=>`
+        <div class="subject-row">
+            <div>
+                <div class="subject-row-label">كود المادة</div>
+                <input type="text" value="${s.code}" id="sc-${i}" placeholder="الكود">
+            </div>
+            <div>
+                <div class="subject-row-label">الدرجة الكاملة</div>
+                <input type="number" value="${s.full}" id="sf-${i}" min="1">
+            </div>
+            <button class="btn btn-sm btn-danger" onclick="removeSubject(${i})" style="align-self:flex-end">
+                <i class="fas fa-trash"></i>
+            </button>
+        </div>`).join('');
+    updateStats();
+}
+
+function addSubject(){
+    const code=document.getElementById('newCode').value.trim().toUpperCase();
+    const full=parseInt(document.getElementById('newFull').value)||0;
+    if(!code||full<1){showToast('أدخل كود ودرجة صحيحة','error');return;}
+    const subs=getSubjects();
+    if(subs.find(s=>s.code===code)){showToast('الكود موجود بالفعل','error');return;}
+    subs.push({code,full});
+    saveSubjects(subs);
+    document.getElementById('newCode').value='';
+    document.getElementById('newFull').value='';
+    renderSubjectsUI();
+    showToast(`تمت إضافة ${code}`,'success');
+    addLog(`أُضيفت مادة: ${code}`,'info');
+}
+
+function removeSubject(i){
+    const subs=getSubjects();
+    const removed=subs[i].code;
+    subs.splice(i,1);
+    saveSubjects(subs);
+    renderSubjectsUI();
+    showToast(`تم حذف ${removed}`,'error');
+    addLog(`حُذفت مادة: ${removed}`,'error');
+}
+
+function saveSubjectsFromUI(){
+    const rows=document.querySelectorAll('.subject-row');
+    const subs=[];
+    let valid=true;
+    rows.forEach((_,i)=>{
+        const code=document.getElementById(`sc-${i}`)?.value.trim().toUpperCase();
+        const full=parseInt(document.getElementById(`sf-${i}`)?.value)||0;
+        if(!code||full<1){valid=false;return;}
+        subs.push({code,full});
+    });
+    if(!valid){showToast('يوجد قيم غير صحيحة','error');return;}
+    saveSubjects(subs);
+    recalcAndSave();
+    renderSubjectsUI();
+    showToast('تم حفظ المواد وإعادة الحساب','success');
+    addLog('تم تعديل المواد الدراسية','info');
+}
+
+function recalcAndSave(){
+    const subs=getSubjects();
+    recalcRanks(students,subs);
+    persistStudents();
+    renderStudents();renderFees();
+    showToast('تم إعادة حساب الترتيب','success');
+    addLog('إعادة حساب الترتيب','info');
+}
+
+// ── PERSIST ───────────────────────────────────────────
+function persistStudents(){
+    saveStudents(students);
+    updateStats();
+}
+
+// ── TOAST ─────────────────────────────────────────────
+function showToast(msg,type='info'){
+    const icons={success:'✅',error:'❌',info:'ℹ️'};
+    const t=document.getElementById('toast');
+    t.className=type;
+    t.innerHTML=`${icons[type]||''} ${msg}`;
+    t.classList.add('show');
+    setTimeout(()=>t.classList.remove('show'),3000);
+}
+</script>
+</body>
+</html>

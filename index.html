@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نتيجة الفرقة الثالثة — كلية الطب</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<canvas id="bgCanvas"></canvas>
+
+<!-- ══════════ LOGIN PAGE ══════════ -->
+<div id="loginPage" class="page active">
+    <div class="login-wrap">
+        <div class="top-badge">
+            <span class="dot"></span>
+            جامعة أسيوط — كلية الطب
+        </div>
+
+        <div class="login-card">
+            <div class="card-glow"></div>
+            <div class="login-icon"><i class="fas fa-graduation-cap"></i></div>
+            <h1 class="login-title">بوابة النتائج</h1>
+            <p class="login-sub">الفرقة الثالثة · MED 64 · ٢٠٢٦</p>
+
+            <form id="loginForm" class="login-form">
+                <div class="input-wrap">
+                    <i class="fas fa-id-card input-icon"></i>
+                    <input type="text" id="seatNumber" placeholder="أدخل رقم الجلوس" maxlength="6" autocomplete="off" required>
+                </div>
+                <div class="recent-section" id="recentSearches">
+                    <span class="recent-label"><i class="fas fa-history"></i> بحث سابق</span>
+                    <div id="searchHistory" class="history-chips"></div>
+                </div>
+                <button type="submit" class="submit-btn">
+                    <span class="btn-text">عرض النتيجة</span>
+                    <div class="btn-loader" id="loginLoader"></div>
+                </button>
+            </form>
+            <div id="errorMessage" class="error-toast">
+                <i class="fas fa-exclamation-circle"></i> رقم الجلوس غير موجود
+            </div>
+        </div>
+
+        <p class="footer-note">
+            <i class="fas fa-shield-alt"></i>
+            بيانات محمية ورسمية · كلية الطب جامعة أسيوط
+            <span id="adminTrigger" onclick="handleAdminTap()" style="cursor:default;user-select:none;opacity:0">·</span>
+        </p>
+
+        <!-- Theme toggle inside login wrap, below card -->
+        <button class="theme-toggle" id="themeToggle" onclick="toggleTheme()">🌙</button>
+    </div>
+</div>
+
+<!-- ══════════ RESULT PAGE ══════════ -->
+<div id="resultPage" class="page">
+
+    <div class="result-topbar">
+        <button class="back-btn" onclick="goBack()">
+            <i class="fas fa-arrow-right"></i> العودة
+        </button>
+        <div class="topbar-brand">
+            <span class="dot green"></span>
+            كلية الطب — جامعة أسيوط
+        </div>
+        <div class="topbar-right">
+            <div class="topbar-badge">MED 64</div>
+            <button class="theme-toggle-inline" id="themeToggle2" onclick="toggleTheme()">🌙</button>
+        </div>
+    </div>
+
+    <div class="result-wrap">
+
+        <div class="welcome-block">
+            <div class="welcome-line"></div>
+            <h2 id="welcomeMessage" class="welcome-text">أهلاً بك!</h2>
+            <div class="welcome-line"></div>
+        </div>
+
+        <div id="loadingSpinner" class="loader-block">
+            <div class="loader-ring"><div></div><div></div><div></div><div></div></div>
+            <p>جاري تحميل النتيجة…</p>
+        </div>
+
+        <div id="resultCard" class="result-card">
+            <div class="official-ribbon">
+                <i class="fas fa-lock"></i> نتيجة رسمية
+            </div>
+            <div class="rc-header">
+                <div class="rc-header-icon"><i class="fas fa-file-medical-alt"></i></div>
+                <div>
+                    <h3>ملخص النتيجة</h3>
+                    <p>الفرقة الثالثة — ٢٠٢٦</p>
+                </div>
+            </div>
+            <div class="rc-body">
+                <div class="info-grid">
+                    <div class="info-box">
+                        <div class="info-label"><i class="fas fa-user"></i> اسم الطالب</div>
+                        <div id="studentName" class="info-value"></div>
+                    </div>
+                    <div class="info-box">
+                        <div class="info-label"><i class="fas fa-id-badge"></i> رقم الجلوس</div>
+                        <div id="studentSeat" class="info-value"></div>
+                    </div>
+                </div>
+
+                <div class="summary-row">
+                    <div class="summary-item">
+                        <div class="summary-val" id="percentage">—</div>
+                        <div class="summary-lbl">النسبة الكلية</div>
+                    </div>
+                    <div class="summary-divider"></div>
+                    <div class="summary-item">
+                        <div class="summary-val" id="totalScore">—</div>
+                        <div class="summary-lbl">المجموع الإجمالي</div>
+                    </div>
+                    <div class="summary-divider"></div>
+                    <div class="summary-item">
+                        <div class="summary-val" id="rank">—</div>
+                        <div class="summary-lbl">الترتيب</div>
+                    </div>
+                </div>
+
+                <div class="table-wrap">
+                    <table class="marks-table">
+                        <thead>
+                            <tr>
+                                <th>المادة</th>
+                                <th>الدرجة / الكاملة</th>
+                                <th>التقدير</th>
+                            </tr>
+                        </thead>
+                        <tbody id="subjectsTable"></tbody>
+                    </table>
+                </div>
+
+                <div class="action-row">
+                    <button class="action-btn secondary" onclick="printResult()">
+                        <i class="fas fa-print"></i> طباعة
+                    </button>
+                    <button class="action-btn primary" onclick="exportToPDF()">
+                        <i class="fas fa-download"></i> تنزيل PDF
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Load shared store FIRST, then page logic -->
+<script src="store.js"></script>
+<script src="script.js"></script>
+<script>
+// Sync both theme toggle buttons
+const _origApply = applyTheme;
+window.applyTheme = function(mode) {
+    _origApply(mode);
+    const b2 = document.getElementById('themeToggle2');
+    if (b2) b2.textContent = mode === 'light' ? '☀️' : '🌙';
+};
+applyTheme(localStorage.getItem(KEYS.theme) || 'dark');
+
+// Canvas particles
+(function(){
+    const c=document.getElementById('bgCanvas'),ctx=c.getContext('2d');
+    let W,H,P=[];
+    function resize(){W=c.width=innerWidth;H=c.height=innerHeight;}
+    function mkP(){return{x:Math.random()*W,y:Math.random()*H,r:Math.random()*1.2+.3,vx:(Math.random()-.5)*.25,vy:(Math.random()-.5)*.25,a:Math.random()*.4+.1};}
+    function init(){resize();P=Array.from({length:90},mkP);}
+    function draw(){
+        ctx.clearRect(0,0,W,H);
+        P.forEach(p=>{ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fillStyle=`rgba(102,126,234,${p.a})`;ctx.fill();p.x+=p.vx;p.y+=p.vy;if(p.x<0)p.x=W;if(p.x>W)p.x=0;if(p.y<0)p.y=H;if(p.y>H)p.y=0;});
+        for(let i=0;i<P.length;i++)for(let j=i+1;j<P.length;j++){const dx=P[i].x-P[j].x,dy=P[i].y-P[j].y,d=Math.sqrt(dx*dx+dy*dy);if(d<110){ctx.beginPath();ctx.moveTo(P[i].x,P[i].y);ctx.lineTo(P[j].x,P[j].y);ctx.strokeStyle=`rgba(102,126,234,${.07*(1-d/110)})`;ctx.lineWidth=.5;ctx.stroke();}}
+        requestAnimationFrame(draw);
+    }
+    window.addEventListener('resize',init);init();draw();
+})();
+</script>
+</body>
+</html>
